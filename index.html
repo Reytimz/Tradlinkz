@@ -8,46 +8,43 @@
 </head>
 <body>
 
-       <header>
-        <h1>Tradlinkz</h1>
-        <div id="cart-count">Cart: 0</div>
-             <header>
-        <h1>Tradlinkz</h1>
-        <div style="display: flex; gap: 10px; align-items: center;">
-            <button id="logout-btn" style="display: none; background: none; border: 1px solid #e94560; color: #e94560; padding: 5px 10px; border-radius: 5px; cursor: pointer;">Logout</button>
-            <div id="cart-count">Cart: 0</div>
+    <header>
+        <div style="display: flex; align-items: center; gap: 15px;">
+            <button id="menu-btn" style="background: none; border: none; color: #E6F1FF; font-size: 1.8rem; cursor: pointer; padding: 0;">☰</button>
+            <h1 id="brand-logo" style="cursor: pointer; margin: 0;">Tradlinkz</h1>
         </div>
-             </header>
+        
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <button id="nav-login-btn" style="background: none; border: 1px solid #e94560; color: #e94560; padding: 5px 10px; border-radius: 5px; cursor: pointer;">Login</button>
+            <button id="logout-btn" style="display: none; background: none; border: 1px solid #e94560; color: #e94560; padding: 5px 10px; border-radius: 5px; cursor: pointer;">Logout</button>
+            
+            <!-- THIS NOW LINKS TO cart.html -->
+            <a href="cart.html" id="cart-count" style="text-decoration: none; color: #E6F1FF; background: #112240; padding: 5px 12px; border-radius: 20px; font-weight: bold; border: 1px solid #e94560;">Cart: 0</a>
+        </div>
     </header>
 
-    <!-- SEARCH BAR -->
     <div class="search-container">
         <input type="text" id="search-input" placeholder="Search products...">
     </div>
 
     <main>
-        <section id="category-view">
+        <section id="home-view">
+            <h2 class="section-title">Featured Products</h2>
+            <div id="home-product-list" class="product-grid"></div>
+        </section>
+
+        <section id="category-view" style="display: none;">
             <h2 class="section-title">Shop by Category</h2>
-            <div id="category-grid">
-                <p>Loading categories...</p>
-            </div>
+            <div id="category-grid"></div>
         </section>
 
         <section id="product-view" style="display: none;">
-            <button id="back-to-categories" class="back-btn">← Back to Categories</button>
+            <button id="back-to-categories" class="back-btn">← Back</button>
             <h2 id="current-category-title" class="section-title"></h2>
-            <div id="product-list"></div>
-        </section>
-
-        <section id="cart-section" style="display: none;">
-            <h2>Your Cart</h2>
-            <div id="cart-items"></div>
-            <p id="cart-total">Total: ₦0</p>
-            <button id="checkout-btn">Proceed to Checkout</button>
+            <div id="product-list" class="product-grid"></div>
         </section>
     </main>
 
-    <!-- SUPABASE LIBRARY -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="data.js"></script>
     <script src="script.js"></script>

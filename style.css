@@ -118,14 +118,14 @@ header h1 {
 
 /* ============================================================
    STOREFRONT: COMPACT PRODUCT GRID
-   ============================================================ */
+   ============================================================ *
 
-#product-list {
+/* Update this block in style.css */
+#product-list, #home-product-list {
     display: grid;
-    grid-template-columns: repeat(2, 1fr); /* 2 per row on mobile */
+    grid-template-columns: repeat(2, 1fr); 
     gap: 12px;
 }
-
 .product-card {
     background: #0A192F;
     border-radius: 10px;
@@ -222,18 +222,6 @@ header h1 {
     margin: 15px 0;
     color: #E6F1FF;
     text-align: right;
-}
-
-#checkout-btn {
-    background-color: #e94560;
-    color: white;
-    border: none;
-    padding: 15px;
-    width: 100%;
-    border-radius: 8px;
-    font-size: 1.1rem;
-    font-weight: bold;
-    cursor: pointer;
 }
 
 /* ============================================================
@@ -395,4 +383,89 @@ header h1 {
 
 #search-input:focus {
     border-color: #e94560; /* Pink highlight when typing */
+}
+#delivery-address {
+    font-family: inherit;
+}
+
+#delivery-address::placeholder {
+    color: #8892B0;
+}
+/* CART QUANTITY CONTROLS */
+.qty-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #020C1B;
+    border: 1px solid #112240;
+    border-radius: 5px;
+    padding: 3px 8px;
+    width: fit-content;
+}
+
+.qty-btn {
+    background: none;
+    border: none;
+    color: #E6F1FF;
+    font-size: 1.2rem;
+    font-weight: bold;
+    cursor: pointer;
+    padding: 0 5px;
+}
+
+.qty-btn:active {
+    color: #e94560;
+}
+
+.qty-number {
+    font-size: 0.9rem;
+    font-weight: bold;
+    color: #E6F1FF;
+    min-width: 15px;
+    text-align: center;
+}
+a[href="index.html"] {
+    background: #112240;
+    padding: 5px 12px;
+    border-radius: 5px;
+}
+/* ============================================================
+   CHECKOUT BUTTONS (BRAND COLORS)
+   ============================================================ */
+
+.btn-checkout {
+    width: 100%;
+    padding: 15px;
+    border-radius: 8px;
+    border: none;
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+    margin-bottom: 10px;
+    color: white;
+    transition: transform 0.1s, opacity 0.2s;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+}
+
+.btn-checkout:active {
+    transform: scale(0.97); /* Satisfying press effect */
+    opacity: 0.9;
+}
+
+/* Official Brand Colors */
+.btn-whatsapp {
+    background-color: #25D366;
+    font-size: 1.1rem; /* Make primary button slightly larger */
+}
+
+.btn-telegram {
+    background-color: #24A1DE;
+}
+
+.btn-email {
+    background-color: #EA4335;
+}
+
+.btn-sms {
+    background-color: #007AFF;
 }

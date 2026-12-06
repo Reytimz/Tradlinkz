@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tradlinkz | Your Cart</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header>
+        <div style="display: flex; align-items: center; gap: 15px;">
+            <!-- Back button to storefront -->
+            <a href="index.html" style="text-decoration: none; color: #E6F1FF; font-size: 1.5rem; font-weight: bold;">←</a>
+            <h1 style="margin: 0;">Your Cart</h1>
+        </div>
+    </header>
+
+    <main style="margin-top: 20px;">
+              <section id="cart-section">
+            <div id="cart-items"></div>
+            
+            <!-- NEW BREAKDOWN -->
+            <div style="background: #0A192F; padding: 15px; border-radius: 8px; margin-top: 20px; border: 1px solid #112240;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                    <span>Subtotal:</span>
+                    <span id="cart-subtotal">₦0</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 8px; color: #8892B0;">
+                    <span>Delivery Fee:</span>
+                    <span id="delivery-fee">₦0</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid #112240; font-size: 1.2rem; font-weight: bold; color: #E6F1FF;">
+                    <span>Total:</span>
+                    <span id="cart-total">₦0</span>
+                </div>
+            </div>
+            
+            <input type="text" id="delivery-address" placeholder="Enter your full delivery address..." style="width: 100%; padding: 12px; margin-top: 20px; margin-bottom: 10px; border-radius: 8px; border: 1px solid #112240; background: #0A192F; color: #E6F1FF; outline: none;">
+            
+            <input type="tel" id="phone-number" placeholder="Enter your phone number..." style="width: 100%; padding: 12px; margin-bottom: 15px; border-radius: 8px; border: 1px solid #112240; background: #0A192F; color: #E6F1FF; outline: none;">
+            
+                                    <!-- PRIMARY WHATSAPP BUTTON -->
+            <button id="checkout-btn" class="btn-checkout btn-whatsapp">Checkout via WhatsApp</button>
+
+            <!-- SECONDARY CHANNELS -->
+            <div style="margin-top: 25px;">
+                <p style="color: #8892B0; font-size: 0.85rem; margin-bottom: 12px; text-align: center; text-transform: uppercase; letter-spacing: 1px;">Or order via:</p>
+                
+                <button id="telegram-btn" class="btn-checkout btn-telegram">Telegram</button>
+                <button id="email-btn" class="btn-checkout btn-email">Email</button>
+                <button id="sms-btn" class="btn-checkout btn-sms">SMS</button>
+            </div>
+              </section>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="data.js"></script>
+    <script src="cart.js"></script>
+</body>
+</html>
