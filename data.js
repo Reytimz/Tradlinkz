@@ -70,6 +70,44 @@ async function addProduct(productData) {
     if (error) { return { ok: false, message: error.message }; }
     return { ok: true, product: data[0] };
 }
+// ---------- UPDATE EXISTING PRODUCT ----------
+async function updateProduct(productId, productData) {
+    let imageUrl = productData.existingImage; // Keep the old image by default
+
+    // If the admin uploaded a NEW image, upload it first
+    if (productData.imageFile) {
+        const fileExt = productData.imageFile.name.split('.').pop();
+        const fileName = `${Date.now()}.${fileExt}`;
+        
+        const { data: uploadData, error: uploadError } = await supabaseClient.storage
+            .from('product-images')
+            .upload(fileName, productData.imageFile);
+
+        if (uploadError) {
+            return { ok: false, message: 'Image upload failed: ' + uploadError.message };
+        }
+
+        const { data: urlData } = supabaseClient.storage
+            .from('product-images')
+            .getPublicUrl(fileName);
+            
+        imageUrl = urlData.publicUrl;
+    }
+
+    // Update the database record
+    const { data, error } = await supabaseClient.from('products').update({
+        name: productData.name,
+        price: productData.price,
+        category_id: productData.categoryId,
+        image: imageUrl,
+        description: productData.description,
+        stock: productData.stock,
+        subcategory: productData.subcategory
+    }).eq('id', productId).select();
+
+    if (error) { return { ok: false, message: error.message }; }
+    return { ok: true, product: data[0] };
+}
 
 async function deleteProduct(productId) {
     const { error } = await supabaseClient.from('products').delete().eq('id', productId);
