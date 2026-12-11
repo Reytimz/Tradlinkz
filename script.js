@@ -114,17 +114,68 @@ async function openCategory(categoryId, categoryName) {
     productView.style.display = 'block';
     currentCategoryTitle.textContent = categoryName;
     
-    productList.innerHTML = '<p>Loading...</p>';
+    productList.innerHTML = '<p>Loading products...</p>';
     const products = await getProductsByCategory(categoryId);
     
     if (products.length === 0) {
         productList.innerHTML = '<p>No products in this category yet.</p>';
         return;
     }
-    const shuffledProducts = shuffleArray(products);
+
+    // 1. Extract unique subcategories (ignoring empty ones)
+    const subcategories = [...new Set(products.map(p => p.subcategory).filter(sub => sub))];
+    
+    const subcatContainer = document.getElementById('subcategory-container');
+    subcatContainer.innerHTML = '';
+
+    // 2. Build the "All" pill
+    if (subcategories.length > 0) {
+        const allPill = document.createElement('div');
+        allPill.className = 'subcat-pill active';
+        allPill.innerHTML = `
+            <img src="${products[0].image}" class="subcat-img">
+            <span class="subcat-name">All</span>
+        `;
+        allPill.onclick = () => filterProductsBySubcat('All', products, allPill);
+        subcatContainer.appendChild(allPill);
+
+        // 3. Build the Subcategory pills
+        subcategories.forEach(sub => {
+            // Find the first product in this subcategory to use as the image
+            const repProduct = products.find(p => p.subcategory === sub);
+            
+            const pill = document.createElement('div');
+            pill.className = 'subcat-pill';
+            pill.innerHTML = `
+                <img src="${repProduct.image}" class="subcat-img">
+                <span class="subcat-name">${sub}</span>
+            `;
+            pill.onclick = () => filterProductsBySubcat(sub, products, pill);
+            subcatContainer.appendChild(pill);
+        });
+    }
+
+    // Render all products initially
     productList.innerHTML = '';
-    shuffledProducts.forEach(p => productList.appendChild(createProductCard(p)));
+    shuffleArray(products).forEach(p => productList.appendChild(createProductCard(p)));
     window.scrollTo(0, 0);
+}
+
+// 4. The Filter Logic
+function filterProductsBySubcat(subcatName, allCategoryProducts, clickedPill) {
+    // Update the active styling on pills
+    document.querySelectorAll('.subcat-pill').forEach(p => p.classList.remove('active'));
+    clickedPill.classList.add('active');
+
+    // Filter products
+    let filtered = allCategoryProducts;
+    if (subcatName !== 'All') {
+        filtered = allCategoryProducts.filter(p => p.subcategory === subcatName);
+    }
+
+    // Re-render
+    productList.innerHTML = '';
+    shuffleArray(filtered).forEach(p => productList.appendChild(createProductCard(p)));
 }
 
 // ---------- 5. SEARCH ----------
@@ -152,9 +203,13 @@ function createProductCard(product) {
     const card = document.createElement('div');
     card.className = 'product-card';
     const imgSrc = product.image ? product.image : 'https://via.placeholder.com/150?text=No+Image';
+    
+    // Wrap the image and title in an <a> tag linking to product.html
     card.innerHTML = `
-        <img src="${imgSrc}" alt="${product.name}" class="product-img">
-        <h3>${product.name}</h3>
+        <a href="product.html?id=${product.id}" style="text-decoration: none; color: inherit; display: block;">
+            <img src="${imgSrc}" alt="${product.name}" class="product-img">
+            <h3>${product.name}</h3>
+        </a>
         <p class="price">₦${Number(product.price).toLocaleString()}</p>
         <p class="stock">Stock: ${product.stock}</p>
         <button onclick="addToCart('${product.id}')">Add to Cart</button>

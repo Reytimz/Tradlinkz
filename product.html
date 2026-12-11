@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Details | Tradlinkz</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .detail-container { margin-top: 20px; }
+        .detail-image { width: 100%; height: 350px; object-fit: cover; border-radius: 12px; margin-bottom: 20px; }
+        .detail-title { font-size: 1.5rem; margin-bottom: 10px; color: #E6F1FF; }
+        .detail-price { font-size: 1.8rem; color: #e94560; font-weight: bold; margin-bottom: 15px; }
+        .detail-desc { color: #8892B0; line-height: 1.6; margin-bottom: 20px; font-size: 1rem; }
+        .detail-stock { font-size: 0.9rem; color: #4ade80; margin-bottom: 20px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div style="display: flex; align-items: center; gap: 15px;">
+            <!-- Back button to storefront -->
+            <a href="index.html" style="text-decoration: none; color: #E6F1FF; font-size: 1.5rem; font-weight: bold;">←</a>
+            <h1 style="margin: 0;">Details</h1>
+        </div>
+        <a href="cart.html" style="text-decoration: none; color: #E6F1FF; background: #112240; padding: 5px 12px; border-radius: 20px; font-weight: bold; border: 1px solid #e94560;" id="cart-count">Cart: 0</a>
+    </header>
+
+    <main>
+        <div id="product-detail" class="detail-container">
+            <p>Loading product details...</p>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="data.js"></script>
+    <script>
+        // Cart Count logic for this page
+        let cart = JSON.parse(localStorage.getItem('tradlinkz-cart')) || [];
+        const cartCount = document.getElementById('cart-count');
+        const updateCount = () => cartCount.textContent = 'Cart: ' + cart.reduce((s, i) => s + i.quantity, 0);
+        updateCount();
+
+        // Add to cart function specifically for this page
+        async function addToCart(productId) {
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            if (!session) {
+                alert("Please log in to add items to your cart.");
+                window.location.href = 'login.html';
+                return; 
+            }
+
+            const allProducts = await getProducts();
+            const product = allProducts.find(p => p.id === productId);
+            if (!product) return;
+
+            const existing = cart.find(item => item.id === productId);
+            if (existing) {
+                existing.quantity += 1;
+            } else {
+                cart.push({ id: product.id, name: product.name, price: Number(product.price), image: product.image, quantity: 1 });
+            }
+            
+            localStorage.setItem('tradlinkz-cart', JSON.stringify(cart));
+            updateCount();
+            alert("Added to cart!");
+        }
+
+        // Load the product based on the URL ID
+        async function loadProductDetails() {
+            // Get the ID from the URL (e.g., product.html?id=12345)
+            const urlParams = new URLSearchParams(window.location.search);
+            const productId = urlParams.get('id');
+
+            if (!productId) {
+                document.getElementById('product-detail').innerHTML = '<p>Product not found.</p>';
+                return;
+            }
+
+            const allProducts = await getProducts();
+            const product = allProducts.find(p => p.id === productId);
+
+            if (!product) {
+                document.getElementById('product-detail').innerHTML = '<p>Product not found.</p>';
+                return;
+            }
+
+            const imgSrc = product.image ? product.image : 'https://via.placeholder.com/300?text=No+Image';
+            
+            document.getElementById('product-detail').innerHTML = `
+                <img src="${imgSrc}" class="detail-image">
+                <h2 class="detail-title">${product.name}</h2>
+                <p class="detail-price">₦${Number(product.price).toLocaleString()}</p>
+                <p class="detail-stock">In Stock: ${product.stock}</p>
+                <p class="detail-desc">${product.description || 'No description available for this product yet.'}</p>
+                
+                <button onclick="addToCart('${product.id}')" class="btn-checkout" style="background-color: #112240; border: 1px solid #e94560; color: white; width: 100%; padding: 15px; border-radius: 8px; font-size: 1.1rem; font-weight: bold; cursor: pointer;">Add to Cart</button>
+            `;
+        }
+
+        loadProductDetails();
+    </script>
+</body>
+</html>

@@ -63,7 +63,8 @@ async function addProduct(productData) {
         category_id: productData.categoryId,
         image: imageUrl,
         description: productData.description,
-        stock: productData.stock
+        stock: productData.stock,
+        subcategory: productData.subcategory
     }]).select();
 
     if (error) { return { ok: false, message: error.message }; }

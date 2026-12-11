@@ -25,6 +25,7 @@ const imagePreview = document.getElementById('image-preview');
 const addProductBtn = document.getElementById('add-product-btn');
 const productMessage = document.getElementById('product-message');
 const adminProductList = document.getElementById('admin-product-list');
+const productSubcategoryInput = document.getElementById('product-subcategory');
 
 // ---------- AUTHENTICATION ----------
 async function checkAuth() {
@@ -171,6 +172,7 @@ addProductBtn.addEventListener('click', async function() {
     const description = productDescInput.value.trim();
     const stock = productStockInput.value;
     const imageFile = productImageInput.files[0]; 
+    const subcategory = productSubcategoryInput.value = '';
 
     if (name === '' || price === '' || categoryId === '' || stock === '') {
         productMessage.textContent = 'Fill name, price, category and stock.';
