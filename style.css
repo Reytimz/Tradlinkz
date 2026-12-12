@@ -503,3 +503,42 @@ a[href="index.html"] {
     color: #E6F1FF;
     text-align: center;
 }
+/* ============================================================
+   HORIZONTAL SUBCATEGORY SCROLLER
+   ============================================================ */
+.subcat-pill {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 75px;
+    cursor: pointer;
+    opacity: 0.6;
+    transition: opacity 0.2s;
+}
+
+.subcat-pill.active {
+    opacity: 1;
+}
+
+.subcat-img {
+    width: 65px;
+    height: 65px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #112240;
+    margin-bottom: 6px;
+}
+
+.subcat-pill.active .subcat-img {
+    border-color: #e94560; /* Pink highlight for selected */
+}
+
+.subcat-name {
+    font-size: 0.75rem;
+    color: #E6F1FF;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 75px;
+}

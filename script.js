@@ -108,6 +108,7 @@ async function loadCategories() {
     });
 }
 
+// ---------- 6. OPEN CATEGORY & BUILD SUBCATEGORIES ----------
 async function openCategory(categoryId, categoryName) {
     homeView.style.display = 'none';
     categoryView.style.display = 'none';
@@ -116,49 +117,71 @@ async function openCategory(categoryId, categoryName) {
     
     productList.innerHTML = '<p>Loading products...</p>';
     const products = await getProductsByCategory(categoryId);
+    const subcatContainer = document.getElementById('subcategory-container');
+    subcatContainer.innerHTML = ''; // Clear old subcategories
     
     if (products.length === 0) {
         productList.innerHTML = '<p>No products in this category yet.</p>';
         return;
     }
 
-    // 1. Extract unique subcategories (ignoring empty ones)
+    // 1. Find all unique subcategories in this category (ignoring empty ones)
     const subcategories = [...new Set(products.map(p => p.subcategory).filter(sub => sub))];
     
-    const subcatContainer = document.getElementById('subcategory-container');
-    subcatContainer.innerHTML = '';
-
-    // 2. Build the "All" pill
+    // 2. If subcategories exist, build the horizontal scroll bar
     if (subcategories.length > 0) {
+        // Build the "All" Pill
         const allPill = document.createElement('div');
         allPill.className = 'subcat-pill active';
+        // Use the image of the first product as the "All" cover
         allPill.innerHTML = `
-            <img src="${products[0].image}" class="subcat-img">
+            <img src="${products[0].image || 'https://via.placeholder.com/65'}" class="subcat-img">
             <span class="subcat-name">All</span>
         `;
         allPill.onclick = () => filterProductsBySubcat('All', products, allPill);
         subcatContainer.appendChild(allPill);
 
-        // 3. Build the Subcategory pills
+        // Build the specific Subcategory Pills
         subcategories.forEach(sub => {
-            // Find the first product in this subcategory to use as the image
+            // Find the first product in this subcategory to use as its cover image
             const repProduct = products.find(p => p.subcategory === sub);
             
             const pill = document.createElement('div');
             pill.className = 'subcat-pill';
             pill.innerHTML = `
-                <img src="${repProduct.image}" class="subcat-img">
+                <img src="${repProduct.image || 'https://via.placeholder.com/65'}" class="subcat-img">
                 <span class="subcat-name">${sub}</span>
             `;
             pill.onclick = () => filterProductsBySubcat(sub, products, pill);
             subcatContainer.appendChild(pill);
         });
+    } else {
+        // If no subcategories are set, just show all products
+        productList.innerHTML = '';
+        shuffleArray(products).forEach(p => productList.appendChild(createProductCard(p)));
     }
 
-    // Render all products initially
+    // 3. Render all products initially
     productList.innerHTML = '';
     shuffleArray(products).forEach(p => productList.appendChild(createProductCard(p)));
     window.scrollTo(0, 0);
+}
+
+// ---------- 7. FILTER PRODUCTS WHEN SUBCATEGORY IS CLICKED ----------
+function filterProductsBySubcat(subcatName, allCategoryProducts, clickedPill) {
+    // 1. Update the styling (remove active from all, add to clicked)
+    document.querySelectorAll('.subcat-pill').forEach(p => p.classList.remove('active'));
+    clickedPill.classList.add('active');
+
+    // 2. Filter the products
+    let filtered = allCategoryProducts;
+    if (subcatName !== 'All') {
+        filtered = allCategoryProducts.filter(p => p.subcategory === subcatName);
+    }
+
+    // 3. Re-render the grid
+    productList.innerHTML = '';
+    shuffleArray(filtered).forEach(p => productList.appendChild(createProductCard(p)));
 }
 
 // 4. The Filter Logic

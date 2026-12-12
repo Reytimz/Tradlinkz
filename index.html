@@ -40,11 +40,15 @@
             <div id="subcategory-container" style="display: flex; gap: 10px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 20px; -webkit-overflow-scrolling: touch;"></div>
         </section>
 
-        <section id="product-view" style="display: none;">
+                <section id="product-view" style="display: none;">
             <button id="back-to-categories" class="back-btn">← Back</button>
             <h2 id="current-category-title" class="section-title"></h2>
+            
+            <!-- THIS IS THE CONTAINER FOR THE HORIZONTAL SUBCATEGORIES -->
+            <div id="subcategory-container" style="display: flex; gap: 12px; overflow-x: auto; padding-bottom: 15px; margin-bottom: 15px; -webkit-overflow-scrolling: touch;"></div>
+            
             <div id="product-list" class="product-grid"></div>
-        </section>
+                </section>
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
