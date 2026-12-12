@@ -226,7 +226,6 @@ addProductBtn.addEventListener('click', async function() {
     }
 });
 
-// ---------- EDIT PRODUCT LOGIC ----------
 async function startEditProduct(productId) {
     const products = await getProducts();
     const product = products.find(p => p.id === productId);
@@ -236,15 +235,18 @@ async function startEditProduct(productId) {
     editingProductId = product.id;
     editingProductImage = product.image;
 
-    // Fill the form
+    // Fill the form (Including Subcategory!)
     productNameInput.value = product.name;
     productPriceInput.value = product.price;
     productCategorySelect.value = product.category_id;
     productDescInput.value = product.description || '';
     productStockInput.value = product.stock;
     
-    // Note: If you added the subcategory input earlier, uncomment the next line:
-    // document.getElementById('product-subcategory').value = product.subcategory || '';
+    // THIS IS THE FIX: Load the subcategory into the input box
+    const subcatInput = document.getElementById('product-subcategory');
+    if (subcatInput) {
+        subcatInput.value = product.subcategory || '';
+    }
 
     // Update UI
     addProductBtn.textContent = 'Update Product';
@@ -276,7 +278,10 @@ function resetForm() {
     productDescInput.value = '';
     productStockInput.value = '';
     productCategorySelect.value = '';
-    if(document.getElementById('product-subcategory')) document.getElementById('product-subcategory').value = '';
+    
+    // Clear subcategory input
+    const subcatInput = document.getElementById('product-subcategory');
+    if (subcatInput) subcatInput.value = '';
     
     productImageInput.value = '';
     imagePreview.style.display = 'none';

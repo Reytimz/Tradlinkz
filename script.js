@@ -116,6 +116,8 @@ async function openCategory(categoryId, categoryName) {
     currentCategoryTitle.textContent = categoryName;
     
     productList.innerHTML = '<p>Loading products...</p>';
+    
+    // Fetch ONLY products for this specific category
     const products = await getProductsByCategory(categoryId);
     const subcatContainer = document.getElementById('subcategory-container');
     subcatContainer.innerHTML = ''; // Clear old subcategories
@@ -125,15 +127,18 @@ async function openCategory(categoryId, categoryName) {
         return;
     }
 
-    // 1. Find all unique subcategories in this category (ignoring empty ones)
-    const subcategories = [...new Set(products.map(p => p.subcategory).filter(sub => sub))];
+    // 1. Extract unique subcategories ONLY from this category's products
+    const subcategories = [...new Set(
+        products
+            .map(p => p.subcategory ? p.subcategory.trim() : '')
+            .filter(sub => sub !== '')
+    )];
     
-    // 2. If subcategories exist, build the horizontal scroll bar
+    // 2. Build the horizontal scroll bar
     if (subcategories.length > 0) {
         // Build the "All" Pill
         const allPill = document.createElement('div');
         allPill.className = 'subcat-pill active';
-        // Use the image of the first product as the "All" cover
         allPill.innerHTML = `
             <img src="${products[0].image || 'https://via.placeholder.com/65'}" class="subcat-img">
             <span class="subcat-name">All</span>
@@ -143,8 +148,7 @@ async function openCategory(categoryId, categoryName) {
 
         // Build the specific Subcategory Pills
         subcategories.forEach(sub => {
-            // Find the first product in this subcategory to use as its cover image
-            const repProduct = products.find(p => p.subcategory === sub);
+            const repProduct = products.find(p => p.subcategory && p.subcategory.trim() === sub);
             
             const pill = document.createElement('div');
             pill.className = 'subcat-pill';
@@ -155,13 +159,9 @@ async function openCategory(categoryId, categoryName) {
             pill.onclick = () => filterProductsBySubcat(sub, products, pill);
             subcatContainer.appendChild(pill);
         });
-    } else {
-        // If no subcategories are set, just show all products
-        productList.innerHTML = '';
-        shuffleArray(products).forEach(p => productList.appendChild(createProductCard(p)));
     }
 
-    // 3. Render all products initially
+    // 3. Render ALL products initially so they see everything first
     productList.innerHTML = '';
     shuffleArray(products).forEach(p => productList.appendChild(createProductCard(p)));
     window.scrollTo(0, 0);
@@ -169,38 +169,20 @@ async function openCategory(categoryId, categoryName) {
 
 // ---------- 7. FILTER PRODUCTS WHEN SUBCATEGORY IS CLICKED ----------
 function filterProductsBySubcat(subcatName, allCategoryProducts, clickedPill) {
-    // 1. Update the styling (remove active from all, add to clicked)
+    // Update the active styling
     document.querySelectorAll('.subcat-pill').forEach(p => p.classList.remove('active'));
     clickedPill.classList.add('active');
 
-    // 2. Filter the products
+    // Filter the products
     let filtered = allCategoryProducts;
     if (subcatName !== 'All') {
-        filtered = allCategoryProducts.filter(p => p.subcategory === subcatName);
+        filtered = allCategoryProducts.filter(p => p.subcategory && p.subcategory.trim() === subcatName);
     }
 
-    // 3. Re-render the grid
+    // Re-render the grid
     productList.innerHTML = '';
     shuffleArray(filtered).forEach(p => productList.appendChild(createProductCard(p)));
 }
-
-// 4. The Filter Logic
-function filterProductsBySubcat(subcatName, allCategoryProducts, clickedPill) {
-    // Update the active styling on pills
-    document.querySelectorAll('.subcat-pill').forEach(p => p.classList.remove('active'));
-    clickedPill.classList.add('active');
-
-    // Filter products
-    let filtered = allCategoryProducts;
-    if (subcatName !== 'All') {
-        filtered = allCategoryProducts.filter(p => p.subcategory === subcatName);
-    }
-
-    // Re-render
-    productList.innerHTML = '';
-    shuffleArray(filtered).forEach(p => productList.appendChild(createProductCard(p)));
-}
-
 // ---------- 5. SEARCH ----------
 searchInput.addEventListener('input', async function() {
     const query = searchInput.value.toLowerCase().trim();
