@@ -1,7 +1,8 @@
 // ============================================================
-// TRADLINKZ — ADMIN LOGIC (SECURED)
+// TRADLINKZ — ADMIN LOGIC (FULL & FINAL)
 // ============================================================
 
+// Elements - Auth
 const loginScreen = document.getElementById('login-screen');
 const adminScreen = document.getElementById('admin-screen');
 const emailInput = document.getElementById('email-input');
@@ -10,42 +11,55 @@ const loginBtn = document.getElementById('login-btn');
 const loginError = document.getElementById('login-error');
 const logoutBtn = document.getElementById('logout-btn');
 
+// Elements - Category
 const categoryNameInput = document.getElementById('category-name');
 const addCategoryBtn = document.getElementById('add-category-btn');
 const categoryMessage = document.getElementById('category-message');
 const categoryList = document.getElementById('category-list');
 
+// Elements - Subcategory
+const subcatNameInput = document.getElementById('subcategory-name');
+const subcatCatSelect = document.getElementById('subcategory-category');
+const subcatImageInput = document.getElementById('subcategory-image');
+const subcatImagePreview = document.getElementById('subcat-image-preview');
+const addSubcatBtn = document.getElementById('add-subcategory-btn');
+const cancelSubcatEditBtn = document.getElementById('cancel-subcat-edit-btn');
+const subcatMessage = document.getElementById('subcategory-message');
+const subcatListDiv = document.getElementById('subcategory-list');
+
+// Elements - Product
 const productNameInput = document.getElementById('product-name');
 const productPriceInput = document.getElementById('product-price');
 const productCategorySelect = document.getElementById('product-category');
+const productSubcatInput = document.getElementById('product-subcategory');
 const productDescInput = document.getElementById('product-description');
 const productStockInput = document.getElementById('product-stock');
 const productImageInput = document.getElementById('product-image');
 const imagePreview = document.getElementById('image-preview');
 const addProductBtn = document.getElementById('add-product-btn');
+const cancelEditBtn = document.getElementById('cancel-edit-btn');
 const productMessage = document.getElementById('product-message');
 const adminProductList = document.getElementById('admin-product-list');
-const productSubcategoryInput = document.getElementById('product-subcategory');
-// EDIT MODE STATE
+
+// Edit Modes
 let editingProductId = null;
 let editingProductImage = null;
+let editingSubcatId = null;
+let editingSubcatImage = null;
 
-const cancelEditBtn = document.getElementById('cancel-edit-btn');
 // ---------- AUTHENTICATION ----------
 async function checkAuth() {
     const user = await getCurrentAdmin();
     
-    // THE SECURITY CHECK: Only allow the specific admin email
+    // ONLY allow access if logged in AND email matches
     if (user && user.email === 'tradlinkzinternational@gmail.com') {
         loginScreen.style.display = 'none';
         adminScreen.style.display = 'block';
         await loadAdminData();
     } else if (user) {
-        // Logged in, but NOT the admin
         alert("Access Denied. You are not the administrator.");
-        window.location.href = 'index.html'; 
+        window.location.href = '/index.html'; 
     } else {
-        // Not logged in at all
         loginScreen.style.display = 'block';
         adminScreen.style.display = 'none';
     }
@@ -74,14 +88,12 @@ logoutBtn.addEventListener('click', async function() {
 async function loadAdminData() {
     await renderCategoryList();
     await populateCategoryDropdown();
+    await populateSubcatDropdown(); // THIS IS THE MISSING FUNCTION
     await renderAdminProducts();
-    
-    // NEW: Load the parent categories into the subcategory form
-    if(typeof populateSubcatDropdown === 'function') {
-        await populateSubcatDropdown();
-    }
+    await renderAdminSubcategories();
 }
 
+// ---------- CATEGORIES ----------
 async function renderCategoryList() {
     const categories = await getCategories();
     categoryList.innerHTML = '';
@@ -108,45 +120,6 @@ async function populateCategoryDropdown() {
     });
 }
 
-async function renderAdminProducts() {
-    const products = await getProducts();
-    const categories = await getCategories();
-    adminProductList.innerHTML = '';
-    if (products.length === 0) {
-        adminProductList.innerHTML = '<p>No products yet.</p>';
-        return;
-    }
-    products.forEach(function(p) {
-        const cat = categories.find(function(c) { return c.id === p.category_id; });
-        const div = document.createElement('div');
-        div.className = 'admin-list-item';
-                div.innerHTML = `
-            <strong>${p.name}</strong> — ₦${Number(p.price).toLocaleString()}
-            <br><small>${cat ? cat.name : 'Unknown category'} | Stock: ${p.stock}</small>
-            <div style="margin-top: 10px; display: flex; gap: 10px;">
-                <button data-id="${p.id}" class="edit-product-btn" style="background-color: #112240; border: 1px solid #E6F1FF; padding: 6px 12px; border-radius: 3px; cursor: pointer; color: white; font-size: 0.8rem;">Edit</button>
-                <button data-id="${p.id}" class="delete-product-btn">Delete</button>
-            </div>
-        `;
-        adminProductList.appendChild(div);
-    });
-    
-    document.querySelectorAll('.delete-product-btn').forEach(function(btn) {
-          // Wire up Edit buttons
-    document.querySelectorAll('.edit-product-btn').forEach(function(btn) {
-        btn.addEventListener('click', function() {
-            const productId = btn.getAttribute('data-id');
-            startEditProduct(productId);
-        });
-    });
-        btn.addEventListener('click', async function() {
-            await deleteProduct(btn.getAttribute('data-id'));
-            await renderAdminProducts();
-        });
-    });
-}
-
-// ---------- ADD CATEGORY ----------
 addCategoryBtn.addEventListener('click', async function() {
     const name = categoryNameInput.value.trim();
     if (name === '') {
@@ -165,152 +138,22 @@ addCategoryBtn.addEventListener('click', async function() {
         categoryNameInput.value = '';
         await renderCategoryList();
         await populateCategoryDropdown();
+        await populateSubcatDropdown();
     } else {
         categoryMessage.textContent = result.message;
         categoryMessage.style.color = '#e94560';
     }
 });
 
-// ---------- IMAGE PREVIEW ----------
-productImageInput.addEventListener('change', function() {
-    const file = productImageInput.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = function(e) {
-        imagePreview.src = e.target.result;
-        imagePreview.style.display = 'block';
-    };
-    reader.readAsDataURL(file);
-});
-
-// ---------- ADD / UPDATE PRODUCT ----------
-addProductBtn.addEventListener('click', async function() {
-    const name = productNameInput.value.trim();
-    const price = productPriceInput.value;
-    const categoryId = productCategorySelect.value;
-    const description = productDescInput.value.trim();
-    const stock = productStockInput.value;
-    const subcategory = document.getElementById('product-subcategory') ? document.getElementById('product-subcategory').value.trim() : '';
-    const imageFile = productImageInput.files[0]; 
-
-    if (name === '' || price === '' || categoryId === '' || stock === '') {
-        productMessage.textContent = 'Fill name, price, category and stock.';
-        productMessage.style.color = '#e94560';
-        return;
-    }
-
-    addProductBtn.textContent = 'Saving...';
-    productMessage.textContent = '';
-
-    let result;
-
-    if (editingProductId) {
-        // UPDATE MODE
-        result = await updateProduct(editingProductId, {
-            name: name, price: price, categoryId: categoryId, 
-            imageFile: imageFile, existingImage: editingProductImage,
-            description: description, stock: stock, subcategory: subcategory
-        });
-    } else {
-        // ADD MODE
-        result = await addProduct({
-            name: name, price: price, categoryId: categoryId, 
-            imageFile: imageFile, description: description, stock: stock, subcategory: subcategory
-        });
-    }
-
-    if (result.ok) {
-        productMessage.textContent = editingProductId ? 'Product updated!' : 'Product added!';
-        productMessage.style.color = '#4ade80';
-        resetForm();
-        await renderAdminProducts();
-    } else {
-        productMessage.textContent = result.message;
-        productMessage.style.color = '#e94560';
-        addProductBtn.textContent = editingProductId ? 'Update Product' : 'Add Product';
-    }
-});
-
-async function startEditProduct(productId) {
-    const products = await getProducts();
-    const product = products.find(p => p.id === productId);
-    if (!product) return;
-
-    // Set edit mode
-    editingProductId = product.id;
-    editingProductImage = product.image;
-
-    // Fill the form (Including Subcategory!)
-    productNameInput.value = product.name;
-    productPriceInput.value = product.price;
-    productCategorySelect.value = product.category_id;
-    productDescInput.value = product.description || '';
-    productStockInput.value = product.stock;
-    
-    // THIS IS THE FIX: Load the subcategory into the input box
-    const subcatInput = document.getElementById('product-subcategory');
-    if (subcatInput) {
-        subcatInput.value = product.subcategory || '';
-    }
-
-    // Update UI
-    addProductBtn.textContent = 'Update Product';
-    addProductBtn.style.backgroundColor = '#4ade80'; // Green
-    cancelEditBtn.style.display = 'block';
-    productMessage.textContent = '';
-
-    // Show current image preview
-    if (product.image) {
-        imagePreview.src = product.image;
-        imagePreview.style.display = 'block';
-    }
-
-    // Scroll to the form
-    document.querySelector('.admin-card:nth-child(2)').scrollIntoView({ behavior: 'smooth' });
+// ---------- SUBCATEGORIES ----------
+async function populateSubcatDropdown() {
+    const categories = await getCategories();
+    subcatCatSelect.innerHTML = '<option value="">Select Parent Category</option>';
+    categories.forEach(cat => {
+        subcatCatSelect.innerHTML += `<option value="${cat.id}">${cat.name}</option>`;
+    });
 }
 
-// Cancel Edit
-cancelEditBtn.addEventListener('click', function() {
-    resetForm();
-});
-
-function resetForm() {
-    editingProductId = null;
-    editingProductImage = null;
-    
-    productNameInput.value = '';
-    productPriceInput.value = '';
-    productDescInput.value = '';
-    productStockInput.value = '';
-    productCategorySelect.value = '';
-    
-    // Clear subcategory input
-    const subcatInput = document.getElementById('product-subcategory');
-    if (subcatInput) subcatInput.value = '';
-    
-    productImageInput.value = '';
-    imagePreview.style.display = 'none';
-    
-    addProductBtn.textContent = 'Add Product';
-    addProductBtn.style.backgroundColor = '#e94560'; // Pink
-    cancelEditBtn.style.display = 'none';
-    productMessage.textContent = '';
-}
-
-// ---------- SUBCATEGORY ADMIN LOGIC ----------
-const subcatNameInput = document.getElementById('subcategory-name');
-const subcatCatSelect = document.getElementById('subcategory-category');
-const subcatImageInput = document.getElementById('subcategory-image');
-const subcatImagePreview = document.getElementById('subcat-image-preview');
-const addSubcatBtn = document.getElementById('add-subcategory-btn');
-const cancelSubcatEditBtn = document.getElementById('cancel-subcat-edit-btn');
-const subcatMessage = document.getElementById('subcategory-message');
-const subcatListDiv = document.getElementById('subcategory-list');
-
-let editingSubcatId = null;
-let editingSubcatImage = null;
-
-// Preview subcat image
 subcatImageInput.addEventListener('change', function() {
     const file = this.files[0];
     if (file) {
@@ -323,16 +166,14 @@ subcatImageInput.addEventListener('change', function() {
     }
 });
 
-// Load Subcategories into the list
 async function renderAdminSubcategories() {
     const categories = await getCategories();
     let allSubcats = [];
     
-    // Fetch all subcategories for all categories
     for (let cat of categories) {
         const subcats = await getSubcategoriesByCategory(cat.id);
         subcats.forEach(s => {
-            s.parentCategoryName = cat.name; // Attach category name for display
+            s.parentCategoryName = cat.name;
             allSubcats.push(s);
         });
     }
@@ -358,7 +199,6 @@ async function renderAdminSubcategories() {
         subcatListDiv.appendChild(div);
     });
 
-    // Wire up edit buttons
     document.querySelectorAll('.edit-subcat-btn').forEach(btn => {
         btn.addEventListener('click', async function() {
             const id = this.getAttribute('data-id');
@@ -388,7 +228,6 @@ async function renderAdminSubcategories() {
     });
 }
 
-// Cancel Edit
 cancelSubcatEditBtn.addEventListener('click', function() {
     resetSubcatForm();
 });
@@ -405,7 +244,6 @@ function resetSubcatForm() {
     subcatMessage.textContent = '';
 }
 
-// Handle Add/Update Subcategory
 addSubcatBtn.addEventListener('click', async function() {
     const name = subcatNameInput.value.trim();
     const catId = subcatCatSelect.value;
@@ -440,11 +278,152 @@ addSubcatBtn.addEventListener('click', async function() {
     }
 });
 
-// Modify loadAdminData to include subcategories
-const originalLoadAdminData = loadAdminData;
-loadAdminData = async function() {
-    await originalLoadAdminData();
-    await renderAdminSubcategories();
-};
+// ---------- PRODUCTS ----------
+async function renderAdminProducts() {
+    const products = await getProducts();
+    const categories = await getCategories();
+    adminProductList.innerHTML = '';
+    if (products.length === 0) {
+        adminProductList.innerHTML = '<p>No products yet.</p>';
+        return;
+    }
+    products.forEach(function(p) {
+        const cat = categories.find(function(c) { return c.id === p.category_id; });
+        const div = document.createElement('div');
+        div.className = 'admin-list-item';
+        div.innerHTML = `
+            <strong>${p.name}</strong> — ₦${Number(p.price).toLocaleString()}
+            <br><small>${cat ? cat.name : 'Unknown category'} | Sub: ${p.subcategory || 'None'} | Stock: ${p.stock}</small>
+            <div style="margin-top: 10px; display: flex; gap: 10px;">
+                <button data-id="${p.id}" class="edit-product-btn" style="background-color: #112240; border: 1px solid #E6F1FF; padding: 6px 12px; border-radius: 3px; cursor: pointer; color: white; font-size: 0.8rem;">Edit</button>
+                <button data-id="${p.id}" class="delete-product-btn">Delete</button>
+            </div>
+        `;
+        adminProductList.appendChild(div);
+    });
+    
+    document.querySelectorAll('.delete-product-btn').forEach(function(btn) {
+        btn.addEventListener('click', async function() {
+            await deleteProduct(btn.getAttribute('data-id'));
+            await renderAdminProducts();
+        });
+    });
+
+    document.querySelectorAll('.edit-product-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            const productId = btn.getAttribute('data-id');
+            startEditProduct(productId);
+        });
+    });
+}
+
+productImageInput.addEventListener('change', function() {
+    const file = productImageInput.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        imagePreview.src = e.target.result;
+        imagePreview.style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+});
+
+async function startEditProduct(productId) {
+    const products = await getProducts();
+    const product = products.find(p => p.id === productId);
+    if (!product) return;
+
+    editingProductId = product.id;
+    editingProductImage = product.image;
+
+    productNameInput.value = product.name;
+    productPriceInput.value = product.price;
+    productCategorySelect.value = product.category_id;
+    productSubcatInput.value = product.subcategory || '';
+    productDescInput.value = product.description || '';
+    productStockInput.value = product.stock;
+    
+    addProductBtn.textContent = 'Update Product';
+    addProductBtn.style.backgroundColor = '#4ade80';
+    cancelEditBtn.style.display = 'block';
+    productMessage.textContent = '';
+
+    if (product.image) {
+        imagePreview.src = product.image;
+        imagePreview.style.display = 'block';
+    }
+
+    document.querySelector('.admin-card:nth-child(3)').scrollIntoView({ behavior: 'smooth' });
+}
+
+cancelEditBtn.addEventListener('click', function() {
+    resetProductForm();
+});
+
+function resetProductForm() {
+    editingProductId = null;
+    editingProductImage = null;
+    
+    productNameInput.value = '';
+    productPriceInput.value = '';
+    productDescInput.value = '';
+    productStockInput.value = '';
+    productCategorySelect.value = '';
+    productSubcatInput.value = '';
+    
+    productImageInput.value = '';
+    imagePreview.style.display = 'none';
+    
+    addProductBtn.textContent = 'Add Product';
+    addProductBtn.style.backgroundColor = '#e94560';
+    cancelEditBtn.style.display = 'none';
+    productMessage.textContent = '';
+}
+
+addProductBtn.addEventListener('click', async function() {
+    const name = productNameInput.value.trim();
+    const price = productPriceInput.value;
+    const categoryId = productCategorySelect.value;
+    const description = productDescInput.value.trim();
+    const stock = productStockInput.value;
+    const subcategory = productSubcatInput.value.trim();
+    const imageFile = productImageInput.files[0]; 
+
+    if (name === '' || price === '' || categoryId === '' || stock === '') {
+        productMessage.textContent = 'Fill name, price, category and stock.';
+        productMessage.style.color = '#e94560';
+        return;
+    }
+
+    addProductBtn.textContent = 'Saving...';
+    productMessage.textContent = '';
+
+    let result;
+
+    if (editingProductId) {
+        result = await updateProduct(editingProductId, {
+            name: name, price: price, categoryId: categoryId, 
+            imageFile: imageFile, existingImage: editingProductImage,
+            description: description, stock: stock, subcategory: subcategory
+        });
+    } else {
+        result = await addProduct({
+            name: name, price: price, categoryId: categoryId, 
+            imageFile: imageFile, description: description, stock: stock, subcategory: subcategory
+        });
+    }
+
+    if (result.ok) {
+        productMessage.textContent = editingProductId ? 'Product updated!' : 'Product added!';
+        productMessage.style.color = '#4ade80';
+        resetProductForm();
+        await renderAdminProducts();
+    } else {
+        productMessage.textContent = result.message;
+        productMessage.style.color = '#e94560';
+        addProductBtn.textContent = editingProductId ? 'Update Product' : 'Add Product';
+    }
+});
+
 // ---------- START ----------
 checkAuth();
