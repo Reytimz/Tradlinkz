@@ -75,6 +75,11 @@ async function loadAdminData() {
     await renderCategoryList();
     await populateCategoryDropdown();
     await renderAdminProducts();
+    
+    // NEW: Load the parent categories into the subcategory form
+    if(typeof populateSubcatDropdown === 'function') {
+        await populateSubcatDropdown();
+    }
 }
 
 async function renderCategoryList() {

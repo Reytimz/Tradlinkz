@@ -8,28 +8,33 @@
 </head>
 <body>
 
+    <!-- LOGIN GATE -->
     <section id="login-screen">
         <h1>Tradlinkz Admin</h1>
+        <p>Enter admin credentials</p>
         <input type="email" id="email-input" placeholder="Admin Email" style="margin-bottom: 10px;">
         <input type="password" id="password-input" placeholder="Password">
         <button id="login-btn">Enter</button>
-        <p id="login-error" style="color: #e94560; font-weight: bold;"></p>
+        <p id="login-error" style="color: #e94560; display: none;">Wrong password.</p>
     </section>
 
+    <!-- ADMIN PANEL -->
     <section id="admin-screen" style="display: none;">
         <header>
             <h1>Admin Panel</h1>
             <button id="logout-btn">Logout</button>
         </header>
+
+        <!-- 1. ADD CATEGORY -->
         <div class="admin-card">
-            <h2>Add Category</h2>
+            <h2>Add Main Category</h2>
             <input type="text" id="category-name" placeholder="Category name">
             <button id="add-category-btn">Add Category</button>
             <p id="category-message"></p>
             <div id="category-list"></div>
         </div>
-        <div class="admin-card">
-                  <!-- ADD SUBCATEGORY -->
+
+        <!-- 2. ADD SUBCATEGORY (THIS IS THE NEW CARD) -->
         <div class="admin-card">
             <h2>Add Subcategory</h2>
             <input type="text" id="subcategory-name" placeholder="Subcategory name (e.g., MacBooks)">
@@ -41,23 +46,34 @@
             <img id="subcat-image-preview" style="display: none; width: 60px; height: 60px; border-radius: 50%; margin-top: 10px; object-fit: cover;">
             <button id="add-subcategory-btn" style="margin-top: 15px;">Add Subcategory</button>
             <p id="subcategory-message"></p>
-            <div id="subcategory-list" style="margin-top: 15px;"></div>
         </div>
+
+        <!-- 3. ADD PRODUCT -->
+        <div class="admin-card">
             <h2>Add Product</h2>
             <input type="text" id="product-name" placeholder="Product name">
             <input type="number" id="product-price" placeholder="Price (₦)">
-            <select id="product-category"><option value="">Select category</option></select>
-                      <input type="text" id="product-subcategory" placeholder="Subcategory (e.g., Sneakers, Laptops)">
+            <select id="product-category">
+                <option value="">Select category</option>
+            </select>
+            
+            <!-- Subcategory text input for the product -->
+            <input type="text" id="product-subcategory" placeholder="Subcategory (Must match exactly)">
+            
             <textarea id="product-description" placeholder="Description"></textarea>
             <input type="number" id="product-stock" placeholder="Stock quantity">
+            <label for="product-image">Product image</label>
             <input type="file" id="product-image" accept="image/*">
-            <img id="image-preview" style="display: none; max-width: 100%;">
-            <button id="add-product-btn">Add Product</button>
-                      <div style="display: flex; gap: 10px;">
+            <img id="image-preview" style="display: none; max-width: 100%; border-radius: 8px; margin-top: 8px;">
+            
+            <div style="display: flex; gap: 10px;">
+                <button id="add-product-btn" style="flex: 1;">Add Product</button>
                 <button id="cancel-edit-btn" style="flex: 1; background-color: #8892B0; display: none;">Cancel Edit</button>
             </div>
             <p id="product-message"></p>
         </div>
+
+        <!-- 4. EXISTING PRODUCTS -->
         <div class="admin-card">
             <h2>Existing Products</h2>
             <div id="admin-product-list"></div>
@@ -65,16 +81,7 @@
     </section>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-        <!-- 1. Load the Supabase Library FIRST -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    
-    <!-- 2. Then load your data.js (which uses the library) -->
     <script src="data.js"></script>
-    
-    <!-- 3. Then load admin.js -->
     <script src="admin.js"></script>
-</body>
-</html>
-  
 </body>
 </html>
