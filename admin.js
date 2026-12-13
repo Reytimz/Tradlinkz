@@ -296,13 +296,19 @@ function resetForm() {
     cancelEditBtn.style.display = 'none';
     productMessage.textContent = '';
 }
+
 // ---------- SUBCATEGORY ADMIN LOGIC ----------
 const subcatNameInput = document.getElementById('subcategory-name');
 const subcatCatSelect = document.getElementById('subcategory-category');
 const subcatImageInput = document.getElementById('subcategory-image');
 const subcatImagePreview = document.getElementById('subcat-image-preview');
 const addSubcatBtn = document.getElementById('add-subcategory-btn');
+const cancelSubcatEditBtn = document.getElementById('cancel-subcat-edit-btn');
 const subcatMessage = document.getElementById('subcategory-message');
+const subcatListDiv = document.getElementById('subcategory-list');
+
+let editingSubcatId = null;
+let editingSubcatImage = null;
 
 // Preview subcat image
 subcatImageInput.addEventListener('change', function() {
@@ -317,17 +323,89 @@ subcatImageInput.addEventListener('change', function() {
     }
 });
 
-// Populate the subcategory parent category dropdown
-async function populateSubcatDropdown() {
+// Load Subcategories into the list
+async function renderAdminSubcategories() {
     const categories = await getCategories();
-    subcatCatSelect.innerHTML = '<option value="">Select Parent Category</option>';
-    categories.forEach(cat => {
-        subcatCatSelect.innerHTML += `<option value="${cat.id}">${cat.name}</option>`;
+    let allSubcats = [];
+    
+    // Fetch all subcategories for all categories
+    for (let cat of categories) {
+        const subcats = await getSubcategoriesByCategory(cat.id);
+        subcats.forEach(s => {
+            s.parentCategoryName = cat.name; // Attach category name for display
+            allSubcats.push(s);
+        });
+    }
+
+    subcatListDiv.innerHTML = allSubcats.length ? '' : '<p>No subcategories yet.</p>';
+    
+    allSubcats.forEach(sub => {
+        const div = document.createElement('div');
+        div.className = 'admin-list-item';
+        div.style.display = 'flex';
+        div.style.alignItems = 'center';
+        div.style.justifyContent = 'space-between';
+        div.innerHTML = `
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <img src="${sub.image || 'https://via.placeholder.com/40?text=No+Img'}" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;">
+                <div>
+                    <strong>${sub.name}</strong><br>
+                    <small>${sub.parentCategoryName}</small>
+                </div>
+            </div>
+            <button class="edit-subcat-btn" data-id="${sub.id}" style="background-color: #112240; border: 1px solid #E6F1FF; padding: 6px 12px; border-radius: 3px; cursor: pointer; color: white; font-size: 0.8rem;">Edit</button>
+        `;
+        subcatListDiv.appendChild(div);
+    });
+
+    // Wire up edit buttons
+    document.querySelectorAll('.edit-subcat-btn').forEach(btn => {
+        btn.addEventListener('click', async function() {
+            const id = this.getAttribute('data-id');
+            const sub = allSubcats.find(s => s.id === id);
+            if (!sub) return;
+
+            editingSubcatId = sub.id;
+            editingSubcatImage = sub.image;
+
+            subcatNameInput.value = sub.name;
+            subcatCatSelect.value = sub.category_id;
+            
+            if (sub.image) {
+                subcatImagePreview.src = sub.image;
+                subcatImagePreview.style.display = 'block';
+            } else {
+                subcatImagePreview.style.display = 'none';
+            }
+
+            addSubcatBtn.textContent = 'Update Subcategory';
+            addSubcatBtn.style.backgroundColor = '#4ade80';
+            cancelSubcatEditBtn.style.display = 'block';
+            subcatMessage.textContent = '';
+            
+            document.querySelector('.admin-card:nth-child(2)').scrollIntoView({ behavior: 'smooth' });
+        });
     });
 }
-populateSubcatDropdown(); // Call this when page loads
 
-// Handle Add Subcategory
+// Cancel Edit
+cancelSubcatEditBtn.addEventListener('click', function() {
+    resetSubcatForm();
+});
+
+function resetSubcatForm() {
+    editingSubcatId = null;
+    editingSubcatImage = null;
+    subcatNameInput.value = '';
+    subcatImageInput.value = '';
+    subcatImagePreview.style.display = 'none';
+    addSubcatBtn.textContent = 'Add Subcategory';
+    addSubcatBtn.style.backgroundColor = '#e94560';
+    cancelSubcatEditBtn.style.display = 'none';
+    subcatMessage.textContent = '';
+}
+
+// Handle Add/Update Subcategory
 addSubcatBtn.addEventListener('click', async function() {
     const name = subcatNameInput.value.trim();
     const catId = subcatCatSelect.value;
@@ -339,22 +417,34 @@ addSubcatBtn.addEventListener('click', async function() {
         return;
     }
 
-    addSubcatBtn.textContent = "Uploading...";
-    const result = await addSubcategory({ name, categoryId: catId, imageFile: file });
-    addSubcatBtn.textContent = "Add Subcategory";
+    addSubcatBtn.textContent = "Saving...";
+    let result;
+
+    if (editingSubcatId) {
+        result = await updateSubcategory(editingSubcatId, {
+            name: name, categoryId: catId, imageFile: file, existingImage: editingSubcatImage
+        });
+    } else {
+        result = await addSubcategory({ name, categoryId: catId, imageFile: file });
+    }
 
     if (result.ok) {
-        subcatMessage.textContent = "Subcategory added!";
+        subcatMessage.textContent = editingSubcatId ? "Subcategory updated!" : "Subcategory added!";
         subcatMessage.style.color = "#4ade80";
-        subcatNameInput.value = '';
-        subcatImageInput.value = '';
-        subcatImagePreview.style.display = 'none';
-        // Refresh the product form dropdown
-        if(typeof populateProductSubcatDropdown === 'function') populateProductSubcatDropdown();
+        resetSubcatForm();
+        await renderAdminSubcategories();
     } else {
         subcatMessage.textContent = result.message;
         subcatMessage.style.color = "#e94560";
+        addSubcatBtn.textContent = editingSubcatId ? 'Update Subcategory' : 'Add Subcategory';
     }
 });
+
+// Modify loadAdminData to include subcategories
+const originalLoadAdminData = loadAdminData;
+loadAdminData = async function() {
+    await originalLoadAdminData();
+    await renderAdminSubcategories();
+};
 // ---------- START ----------
 checkAuth();

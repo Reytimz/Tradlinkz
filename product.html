@@ -9,7 +9,15 @@
         .detail-container { margin-top: 20px; }
         .detail-image { width: 100%; height: 350px; object-fit: cover; border-radius: 12px; margin-bottom: 20px; }
         .detail-title { font-size: 1.5rem; margin-bottom: 10px; color: #E6F1FF; }
-        .detail-price { font-size: 1.8rem; color: #e94560; font-weight: bold; margin-bottom: 15px; }
+        .detail-price { font-size: 1.8rem; color: #e94560; font-weight: bold; margin-bottom: 10px; }
+        
+        /* STAR RATING STYLES */
+        .rating-container { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+        .stars { display: flex; gap: 5px; cursor: pointer; }
+        .star { font-size: 1.8rem; color: #444; transition: color 0.2s; }
+        .star.filled { color: #FFD700; } /* Gold */
+        .rating-text { color: #8892B0; font-size: 0.9rem; }
+
         .detail-desc { color: #8892B0; line-height: 1.6; margin-bottom: 20px; font-size: 1rem; }
         .detail-stock { font-size: 0.9rem; color: #4ade80; margin-bottom: 20px; font-weight: bold; }
     </style>
@@ -18,7 +26,6 @@
 
     <header>
         <div style="display: flex; align-items: center; gap: 15px;">
-            <!-- Back button to storefront -->
             <a href="index.html" style="text-decoration: none; color: #E6F1FF; font-size: 1.5rem; font-weight: bold;">←</a>
             <h1 style="margin: 0;">Details</h1>
         </div>
@@ -34,13 +41,12 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="data.js"></script>
     <script>
-        // Cart Count logic for this page
         let cart = JSON.parse(localStorage.getItem('tradlinkz-cart')) || [];
         const cartCount = document.getElementById('cart-count');
         const updateCount = () => cartCount.textContent = 'Cart: ' + cart.reduce((s, i) => s + i.quantity, 0);
         updateCount();
 
-        // Add to cart function specifically for this page
+        // Add to Cart function
         async function addToCart(productId) {
             const { data: { session } } = await supabaseClient.auth.getSession();
             if (!session) {
@@ -48,26 +54,32 @@
                 window.location.href = 'login.html';
                 return; 
             }
-
             const allProducts = await getProducts();
             const product = allProducts.find(p => p.id === productId);
             if (!product) return;
 
             const existing = cart.find(item => item.id === productId);
-            if (existing) {
-                existing.quantity += 1;
-            } else {
-                cart.push({ id: product.id, name: product.name, price: Number(product.price), image: product.image, quantity: 1 });
-            }
+            if (existing) existing.quantity += 1;
+            else cart.push({ id: product.id, name: product.name, price: Number(product.price), image: product.image, quantity: 1 });
             
             localStorage.setItem('tradlinkz-cart', JSON.stringify(cart));
             updateCount();
             alert("Added to cart!");
         }
 
-        // Load the product based on the URL ID
+        // Render Stars HTML
+        function renderStars(average, userRating) {
+            let html = '';
+            const ratingToUse = userRating || Math.round(average); // Show user's rating if they have one, else avg
+            
+            for (let i = 1; i <= 5; i++) {
+                html += `<span class="star ${i <= ratingToUse ? 'filled' : ''}" data-value="${i}">★</span>`;
+            }
+            return html;
+        }
+
+        // Load Product Details & Ratings
         async function loadProductDetails() {
-            // Get the ID from the URL (e.g., product.html?id=12345)
             const urlParams = new URLSearchParams(window.location.search);
             const productId = urlParams.get('id');
 
@@ -84,17 +96,46 @@
                 return;
             }
 
+            // Fetch Ratings
+            const ratingData = await getProductRating(productId);
             const imgSrc = product.image ? product.image : 'https://via.placeholder.com/300?text=No+Image';
+            const ratingText = ratingData.count > 0 ? `${ratingData.average} (${ratingData.count} reviews)` : 'No reviews yet';
             
             document.getElementById('product-detail').innerHTML = `
                 <img src="${imgSrc}" class="detail-image">
                 <h2 class="detail-title">${product.name}</h2>
                 <p class="detail-price">₦${Number(product.price).toLocaleString()}</p>
+                
+                <!-- RATING UI -->
+                <div class="rating-container">
+                    <div class="stars" id="star-container">
+                        ${renderStars(ratingData.average, ratingData.userRating)}
+                    </div>
+                    <span class="rating-text" id="rating-text">${ratingText}</span>
+                </div>
+
                 <p class="detail-stock">In Stock: ${product.stock}</p>
                 <p class="detail-desc">${product.description || 'No description available for this product yet.'}</p>
                 
                 <button onclick="addToCart('${product.id}')" class="btn-checkout" style="background-color: #112240; border: 1px solid #e94560; color: white; width: 100%; padding: 15px; border-radius: 8px; font-size: 1.1rem; font-weight: bold; cursor: pointer;">Add to Cart</button>
             `;
+
+            // Add click listeners to stars
+            document.querySelectorAll('.star').forEach(star => {
+                star.addEventListener('click', async function() {
+                    const ratingValue = parseInt(this.getAttribute('data-value'));
+                    
+                    // Submit to database
+                    const result = await submitRating(productId, ratingValue);
+                    
+                    if (result.ok) {
+                        // Reload details to show updated stars
+                        loadProductDetails(); 
+                    } else {
+                        alert(result.message); // Usually "Please log in"
+                    }
+                });
+            });
         }
 
         loadProductDetails();

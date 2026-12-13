@@ -34,9 +34,9 @@
             <div id="category-list"></div>
         </div>
 
-        <!-- 2. ADD SUBCATEGORY (THIS IS THE NEW CARD) -->
+                <!-- ADD SUBCATEGORY -->
         <div class="admin-card">
-            <h2>Add Subcategory</h2>
+            <h2>Add / Edit Subcategory</h2>
             <input type="text" id="subcategory-name" placeholder="Subcategory name (e.g., MacBooks)">
             <select id="subcategory-category">
                 <option value="">Select Parent Category</option>
@@ -44,10 +44,17 @@
             <label for="subcategory-image" style="display:block; margin-top:10px; margin-bottom:5px; color:#8892B0;">Subcategory Icon/Image</label>
             <input type="file" id="subcategory-image" accept="image/*">
             <img id="subcat-image-preview" style="display: none; width: 60px; height: 60px; border-radius: 50%; margin-top: 10px; object-fit: cover;">
-            <button id="add-subcategory-btn" style="margin-top: 15px;">Add Subcategory</button>
+            
+            <div style="display: flex; gap: 10px; margin-top: 15px;">
+                <button id="add-subcategory-btn" style="flex: 1;">Add Subcategory</button>
+                <button id="cancel-subcat-edit-btn" style="flex: 1; background-color: #8892B0; display: none;">Cancel</button>
+            </div>
             <p id="subcategory-message"></p>
+            
+            <!-- LIST OF SUBCATEGORIES FOR EDITING -->
+            <div id="subcategory-list" style="margin-top: 15px;"></div>
         </div>
-
+      
         <!-- 3. ADD PRODUCT -->
         <div class="admin-card">
             <h2>Add Product</h2>

@@ -169,3 +169,73 @@ async function getSubcategoriesByCategory(categoryId) {
     if (error) return [];
     return data;
 }
+async function updateSubcategory(subcatId, subcatData) {
+    let imageUrl = subcatData.existingImage; 
+
+    if (subcatData.imageFile) {
+        const fileExt = subcatData.imageFile.name.split('.').pop();
+        const fileName = `subcat_${Date.now()}.${fileExt}`;
+        
+        const { data: uploadData, error: uploadError } = await supabaseClient.storage
+            .from('product-images')
+            .upload(fileName, subcatData.imageFile);
+
+        if (uploadError) return { ok: false, message: 'Image upload failed: ' + uploadError.message };
+
+        const { data: urlData } = supabaseClient.storage
+            .from('product-images')
+            .getPublicUrl(fileName);
+        imageUrl = urlData.publicUrl;
+    }
+
+    const { data, error } = await supabaseClient.from('subcategories').update({
+        name: subcatData.name,
+        category_id: subcatData.categoryId,
+        image: imageUrl
+    }).eq('id', subcatId).select();
+
+    if (error) return { ok: false, message: error.message };
+    return { ok: true, subcategory: data[0] };
+}
+// ---------- RATING OPERATIONS ----------
+async function getProductRating(productId) {
+    const { data, error } = await supabaseClient.from('ratings').select('rating, user_email').eq('product_id', productId);
+    if (error || data.length === 0) return { average: 0, count: 0, userRating: null };
+    
+    let sum = 0;
+    let userRating = null;
+    
+    // Check if current user already rated
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    const currentUserEmail = session ? session.user.email : null;
+
+    data.forEach(r => {
+        sum += r.rating;
+        if (currentUserEmail && r.user_email === currentUserEmail) {
+            userRating = r.rating;
+        }
+    });
+
+    return {
+        average: (sum / data.length).toFixed(1),
+        count: data.length,
+        userRating: userRating
+    };
+}
+
+async function submitRating(productId, rating) {
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    if (!session) return { ok: false, message: "Please log in to rate." };
+
+    const userEmail = session.user.email;
+
+    // Upsert (insert if new, update if they already rated)
+    const { error } = await supabaseClient.from('ratings').upsert({
+        product_id: productId,
+        user_email: userEmail,
+        rating: rating
+    }, { onConflict: 'product_id, user_email' });
+
+    if (error) return { ok: false, message: error.message };
+    return { ok: true };
+}
