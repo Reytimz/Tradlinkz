@@ -29,6 +29,20 @@
             <div id="category-list"></div>
         </div>
         <div class="admin-card">
+                  <!-- ADD SUBCATEGORY -->
+        <div class="admin-card">
+            <h2>Add Subcategory</h2>
+            <input type="text" id="subcategory-name" placeholder="Subcategory name (e.g., MacBooks)">
+            <select id="subcategory-category">
+                <option value="">Select Parent Category</option>
+            </select>
+            <label for="subcategory-image" style="display:block; margin-top:10px; margin-bottom:5px; color:#8892B0;">Subcategory Icon/Image</label>
+            <input type="file" id="subcategory-image" accept="image/*">
+            <img id="subcat-image-preview" style="display: none; width: 60px; height: 60px; border-radius: 50%; margin-top: 10px; object-fit: cover;">
+            <button id="add-subcategory-btn" style="margin-top: 15px;">Add Subcategory</button>
+            <p id="subcategory-message"></p>
+            <div id="subcategory-list" style="margin-top: 15px;"></div>
+        </div>
             <h2>Add Product</h2>
             <input type="text" id="product-name" placeholder="Product name">
             <input type="number" id="product-price" placeholder="Price (₦)">
@@ -40,7 +54,6 @@
             <img id="image-preview" style="display: none; max-width: 100%;">
             <button id="add-product-btn">Add Product</button>
                       <div style="display: flex; gap: 10px;">
-                <button id="add-product-btn" style="flex: 1;">Add Product</button>
                 <button id="cancel-edit-btn" style="flex: 1; background-color: #8892B0; display: none;">Cancel Edit</button>
             </div>
             <p id="product-message"></p>

@@ -291,5 +291,65 @@ function resetForm() {
     cancelEditBtn.style.display = 'none';
     productMessage.textContent = '';
 }
+// ---------- SUBCATEGORY ADMIN LOGIC ----------
+const subcatNameInput = document.getElementById('subcategory-name');
+const subcatCatSelect = document.getElementById('subcategory-category');
+const subcatImageInput = document.getElementById('subcategory-image');
+const subcatImagePreview = document.getElementById('subcat-image-preview');
+const addSubcatBtn = document.getElementById('add-subcategory-btn');
+const subcatMessage = document.getElementById('subcategory-message');
+
+// Preview subcat image
+subcatImageInput.addEventListener('change', function() {
+    const file = this.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            subcatImagePreview.src = e.target.result;
+            subcatImagePreview.style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+    }
+});
+
+// Populate the subcategory parent category dropdown
+async function populateSubcatDropdown() {
+    const categories = await getCategories();
+    subcatCatSelect.innerHTML = '<option value="">Select Parent Category</option>';
+    categories.forEach(cat => {
+        subcatCatSelect.innerHTML += `<option value="${cat.id}">${cat.name}</option>`;
+    });
+}
+populateSubcatDropdown(); // Call this when page loads
+
+// Handle Add Subcategory
+addSubcatBtn.addEventListener('click', async function() {
+    const name = subcatNameInput.value.trim();
+    const catId = subcatCatSelect.value;
+    const file = subcatImageInput.files[0];
+
+    if (!name || !catId) {
+        subcatMessage.textContent = "Enter name and select a category.";
+        subcatMessage.style.color = "#e94560";
+        return;
+    }
+
+    addSubcatBtn.textContent = "Uploading...";
+    const result = await addSubcategory({ name, categoryId: catId, imageFile: file });
+    addSubcatBtn.textContent = "Add Subcategory";
+
+    if (result.ok) {
+        subcatMessage.textContent = "Subcategory added!";
+        subcatMessage.style.color = "#4ade80";
+        subcatNameInput.value = '';
+        subcatImageInput.value = '';
+        subcatImagePreview.style.display = 'none';
+        // Refresh the product form dropdown
+        if(typeof populateProductSubcatDropdown === 'function') populateProductSubcatDropdown();
+    } else {
+        subcatMessage.textContent = result.message;
+        subcatMessage.style.color = "#e94560";
+    }
+});
 // ---------- START ----------
 checkAuth();

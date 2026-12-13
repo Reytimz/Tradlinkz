@@ -116,27 +116,22 @@ async function openCategory(categoryId, categoryName) {
     currentCategoryTitle.textContent = categoryName;
     
     productList.innerHTML = '<p>Loading products...</p>';
-    
-    // Fetch ONLY products for this specific category
-    const products = await getProductsByCategory(categoryId);
     const subcatContainer = document.getElementById('subcategory-container');
-    subcatContainer.innerHTML = ''; // Clear old subcategories
+    subcatContainer.innerHTML = ''; 
     
+    // 1. Fetch products for this category
+    const products = await getProductsByCategory(categoryId);
     if (products.length === 0) {
         productList.innerHTML = '<p>No products in this category yet.</p>';
         return;
     }
 
-    // 1. Extract unique subcategories ONLY from this category's products
-    const subcategories = [...new Set(
-        products
-            .map(p => p.subcategory ? p.subcategory.trim() : '')
-            .filter(sub => sub !== '')
-    )];
-    
-    // 2. Build the horizontal scroll bar
-    if (subcategories.length > 0) {
-        // Build the "All" Pill
+    // 2. Fetch the REAL subcategories (with their fixed images) from the database
+    const dbSubcategories = await getSubcategoriesByCategory(categoryId);
+
+    // 3. Build the Subcategory Scroller
+    if (dbSubcategories.length > 0) {
+        // Build the "All" pill (use the first product image or a generic icon)
         const allPill = document.createElement('div');
         allPill.className = 'subcat-pill active';
         allPill.innerHTML = `
@@ -146,22 +141,20 @@ async function openCategory(categoryId, categoryName) {
         allPill.onclick = () => filterProductsBySubcat('All', products, allPill);
         subcatContainer.appendChild(allPill);
 
-        // Build the specific Subcategory Pills
-        subcategories.forEach(sub => {
-            const repProduct = products.find(p => p.subcategory && p.subcategory.trim() === sub);
-            
+        // Build the specific subcategory pills using the FIXED images
+        dbSubcategories.forEach(sub => {
             const pill = document.createElement('div');
             pill.className = 'subcat-pill';
             pill.innerHTML = `
-                <img src="${repProduct.image || 'https://via.placeholder.com/65'}" class="subcat-img">
-                <span class="subcat-name">${sub}</span>
+                <img src="${sub.image || 'https://via.placeholder.com/65?text=No+Icon'}" class="subcat-img">
+                <span class="subcat-name">${sub.name}</span>
             `;
-            pill.onclick = () => filterProductsBySubcat(sub, products, pill);
+            pill.onclick = () => filterProductsBySubcat(sub.name, products, pill);
             subcatContainer.appendChild(pill);
         });
     }
 
-    // 3. Render ALL products initially so they see everything first
+    // 4. Render all products initially
     productList.innerHTML = '';
     shuffleArray(products).forEach(p => productList.appendChild(createProductCard(p)));
     window.scrollTo(0, 0);

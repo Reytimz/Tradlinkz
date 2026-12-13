@@ -129,3 +129,43 @@ async function getCurrentAdmin() {
     const { data: { session } } = await supabaseClient.auth.getSession();
     return session ? session.user : null;
 }
+// ---------- SUBCATEGORY OPERATIONS ----------
+async function addSubcategory(subcatData) {
+    let imageUrl = null;
+    
+    // 1. Upload Image if provided
+    if (subcatData.imageFile) {
+        const fileExt = subcatData.imageFile.name.split('.').pop();
+        const fileName = `subcat_${Date.now()}.${fileExt}`;
+        
+        const { data: uploadData, error: uploadError } = await supabaseClient.storage
+            .from('product-images') // Reusing your existing bucket
+            .upload(fileName, subcatData.imageFile);
+
+        if (uploadError) return { ok: false, message: 'Image upload failed: ' + uploadError.message };
+
+        const { data: urlData } = supabaseClient.storage
+            .from('product-images')
+            .getPublicUrl(fileName);
+        imageUrl = urlData.publicUrl;
+    }
+
+    // 2. Save to Database
+    const { data, error } = await supabaseClient.from('subcategories').insert([{
+        name: subcatData.name,
+        category_id: subcatData.categoryId,
+        image: imageUrl
+    }]).select();
+
+    if (error) return { ok: false, message: error.message };
+    return { ok: true, subcategory: data[0] };
+}
+
+async function getSubcategoriesByCategory(categoryId) {
+    const { data, error } = await supabaseClient.from('subcategories')
+        .select('*')
+        .eq('category_id', categoryId)
+        .order('created_at', { ascending: true });
+    if (error) return [];
+    return data;
+}
